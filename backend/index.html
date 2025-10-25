@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvisiVault - Legendary Cyber Vault</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+  color: white;
+}
+.matrix-canvas {
+  position: fixed;
+  top:0;
+  left:0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  display: block;
+}
+.glass-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(0,255,255,0.2);
+  backdrop-filter: blur(30px);
+  border-radius: 28px;
+  box-shadow: 0 0 60px rgba(0,255,255,0.4);
+  transition: all 0.3s ease;
+  padding: 2.5rem;
+  text-align: center;
+  width: 95%;
+  max-width: 520px;
+  position: relative;
+  z-index: 1;
+}
+.glass-card:hover {transform: scale(1.02);}
+.drag-area {
+  border: 2px dashed rgba(0,255,255,0.3);
+  border-radius: 20px;
+  padding: 2rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: rgba(0,255,255,0.01);
+  margin-bottom: 1rem;
+  position: relative;
+}
+.drag-area.dragover {
+  border-color: #00f2fe;
+  background: rgba(0,255,255,0.05);
+  box-shadow: 0 0 25px #00f2fe;
+}
+#filePreview img {border-radius:10px;}
+.glow-btn {
+  background: linear-gradient(90deg,#00f2fe,#4facfe);
+  color:white;
+  font-weight:600;
+  transition: all 0.3s ease;
+  position:relative;
+  overflow:hidden;
+  border-radius:14px;
+  padding:0.7rem 1.5rem;
+}
+.glow-btn:hover {box-shadow:0 0 30px rgba(0,242,254,0.8);transform:scale(1.05);}
+input[type="password"] {
+  background:#0f172a;
+  color:#e0e0e0;
+  padding:0.8rem;
+  border-radius:14px;
+  border:none;
+  width:100%;
+  outline:none;
+  margin-bottom:1rem;
+}
+input[type="password"]:focus {box-shadow:0 0 12px #00f2fe;}
+.icon-anim {
+  width:70px;
+  height:70px;
+  filter:drop-shadow(0 0 12px #00f2fe) drop-shadow(0 0 20px #00f2fe);
+  animation: pulse 2s infinite;
+  cursor:pointer;
+}
+@keyframes pulse {0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px #00f2fe);}50%{transform:scale(1.2);filter:drop-shadow(0 0 28px #00f2fe);} }
+.vault-door {
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  border:3px solid #00f2fe;
+  margin:1rem auto;
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 0 20px #00f2fe;
+  transition:all 1s ease;
+}
+.vault-robot {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:70px;
+  height:70px;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  animation: robotPulse 2s infinite;
+  filter: drop-shadow(0 0 12px #00f2fe) drop-shadow(0 0 20px #4facfe);
+}
+@keyframes robotPulse{0%,100%{ transform: translate(-50%,-50%) scale(1); filter: drop-shadow(0 0 12px #00f2fe); }50%{ transform: translate(-50%,-50%) scale(1.1); filter: drop-shadow(0 0 25px #00f2fe); }}
+.status{min-height:1.5rem;margin-top:0.5rem;font-size:0.95rem;}
+.progress-bar{width:0%;height:8px;background:#00f2fe;border-radius:4px;transition:width 0.2s ease;}
+</style>
+</head>
+<body>
+
+<canvas id="matrixCanvas" class="matrix-canvas"></canvas>
+
+<div class="glass-card">
+<h1 class="text-4xl font-semibold mb-6 text-cyan-400">InvisiVault</h1>
+
+<div class="vault-door" id="vaultDoor">
+  <div class="vault-robot">
+    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke="#00f2fe" stroke-width="2">
+        <rect x="20" y="20" width="24" height="24" rx="4" ry="4"/>
+        <circle cx="28" cy="28" r="2" fill="#00f2fe"/>
+        <circle cx="36" cy="28" r="2" fill="#00f2fe"/>
+        <path d="M28 36h8"/>
+        <line x1="24" y1="44" x2="24" y2="50"/>
+        <line x1="40" y1="44" x2="40" y2="50"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<div class="flex justify-center space-x-6 mb-6">
+  <svg class="icon-anim" viewBox="0 0 24 24" fill="none" stroke="#00f2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+  </svg>
+  <svg class="icon-anim" viewBox="0 0 24 24" fill="none" stroke="#00f2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+    <path d="M17 11V7a5 5 0 0 0-10 0v4"></path>
+  </svg>
+</div>
+
+<div id="dropZone" class="drag-area">
+  <p class="text-gray-300">Drag & Drop your files here or click to browse</p>
+  <div id="filePreview" class="mt-2 text-cyan-400 text-sm"></div>
+  <input id="fileInput" type="file" class="hidden" multiple/>
+</div>
+
+<input id="password" type="password" placeholder="Enter password"/>
+
+<div class="flex justify-between mb-2">
+  <button id="encryptBtn" class="glow-btn w-[48%]">Encrypt 🔒</button>
+  <button id="decryptBtn" class="glow-btn w-[48%]">Decrypt 🔓</button>
+</div>
+
+<div class="mb-2 w-full bg-gray-700 rounded">
+  <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<button id="selfDestructBtn" class="glow-btn w-full mt-2 bg-red-600 hover:bg-red-500">Self-Destruct 💥</button>
+
+<p id="status" class="status text-gray-400">Ready.</p>
+</div>
+
+<script>
+// Matrix background
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{};:'<>?/\\|";
+const fontSize = 20;
+const columns = Math.floor(canvas.width / fontSize);
+const drops = Array(columns).fill(1);
+function drawMatrix(){
+  ctx.fillStyle = "rgba(0,0,0,0.05)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = fontSize + "px monospace";
+  for(let i=0;i<drops.length;i++){
+    const text = letters.charAt(Math.floor(Math.random() * letters.length));
+    ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+    drops[i]++;
+    if(drops[i]*fontSize > canvas.height && Math.random() > 0.975){drops[i]=0;}
+  }
+}
+setInterval(drawMatrix,50);
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+
+// File selection
+const fileInput=document.getElementById("fileInput");
+const dropZone=document.getElementById("dropZone");
+const statusText=document.getElementById("status");
+const passwordInput=document.getElementById("password");
+const filePreview=document.getElementById('filePreview');
+const progressBar=document.getElementById('progressBar');
+let files=[];
+function updateStatus(text,color="text-gray-400"){statusText.className=`status ${color}`;statusText.textContent=text;}
+function displayFiles(fileList){files=Array.from(fileList);filePreview.innerHTML=files.map(f=>f.type.startsWith('image/')?`<img src="${URL.createObjectURL(f)}" class="mx-auto mt-2 w-20 h-20 object-cover"><p class="mt-1">${f.name}</p>`:`<p>${f.name}</p>`).join('');}
+dropZone.addEventListener("click",()=>fileInput.click());
+dropZone.addEventListener("dragover",e=>{e.preventDefault();dropZone.classList.add("dragover");});
+dropZone.addEventListener("dragleave",()=>dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop",e=>{e.preventDefault();dropZone.classList.remove("dragover");fileInput.files=e.dataTransfer.files;displayFiles(fileInput.files);updateStatus(`${fileInput.files.length} file(s) selected`,"text-cyan-400");});
+fileInput.addEventListener("change",()=>{displayFiles(fileInput.files);updateStatus(`${fileInput.files.length} file(s) selected`,"text-cyan-400");});
+
+// AES encryption/decryption
+function encryptData(file,password){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const wordArray=CryptoJS.lib.WordArray.create(reader.result);
+        const encrypted=CryptoJS.AES.encrypt(wordArray,password).toString();
+        resolve(new Blob([encrypted]));
+      }catch(e){reject(e);}
+    };
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function decryptData(file,password){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const decrypted=CryptoJS.AES.decrypt(reader.result,password).toString(CryptoJS.enc.Utf8);
+        if(!decrypted) throw new Error("Invalid password or file.");
+        resolve(new Blob([decrypted]));
+      }catch(e){reject(e);}
+    };
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+// Main process
+async function processFiles(type){
+  if(files.length===0 || !passwordInput.value){
+    updateStatus("Please select files and enter a password!","text-red-400");
+    return;
+  }
+
+  passwordInput.disabled = true;
+  updateStatus("Processing...","text-yellow-400");
+
+  for(let i=0;i<files.length;i++){
+    progressBar.style.width=`${((i+1)/files.length)*100}%`;
+    try{
+      const blob = type==='encrypt'?await encryptData(files[i],passwordInput.value):await decryptData(files[i],passwordInput.value);
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=(type==='encrypt'?'encrypted_':'decrypted_')+files[i].name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }catch(e){
+      updateStatus("❌ "+e.message,"text-red-400");
+      passwordInput.disabled = false;
+      passwordInput.value = "";
+      return;
+    }
+  }
+
+  progressBar.style.width='0%';
+  updateStatus(type==='encrypt'?"✅ Encryption successful!":"✅ Decryption successful!","text-green-400");
+  passwordInput.value="";
+  passwordInput.disabled = false;
+  fileInput.value="";
+  files=[];
+  filePreview.innerHTML="";
+  setTimeout(()=>updateStatus("Password cleared for security.","text-gray-400"),1500);
+}
+
+document.getElementById("encryptBtn").onclick = ()=>processFiles("encrypt");
+document.getElementById("decryptBtn").onclick = ()=>processFiles("decrypt");
+document.getElementById("selfDestructBtn").onclick=()=>{files=[];filePreview.innerHTML='';passwordInput.value='';updateStatus("💥 Vault cleared!","text-red-400");progressBar.style.width='0%';};
+</script>
+</body>
+</html>
