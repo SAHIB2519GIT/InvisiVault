@@ -56,11 +56,6 @@ Open another terminal:
 cd frontend
 npm start
 
-6️⃣ Visit the app
-
-Go to:
-👉 http://localhost:3000
-
 🧰 Folder Structure
 InvisiVault/
 │
